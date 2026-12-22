@@ -1,11 +1,36 @@
 {
  "store": 1,
  "name": "متجر RASHCAR",
- "updated": "2026-12-22T16:57:19.447Z",
+ "updated": "2026-12-22T16:59:38Z",
  "files": 1,
  "inbox": {
   "n": 1,
-  "bytes": 0
+  "bytes": 168351792
  },
- "apps": []
+ "apps": [
+  {
+   "id": "app.revanced.android.youtube",
+   "name": "youtube",
+   "desc": "",
+   "category": "فيديو",
+   "versionCode": 1553866176,
+   "versionName": "20.14.43",
+   "minSdk": 26,
+   "abis": [
+    "arm64-v8a",
+    "armeabi-v7a",
+    "x86",
+    "x86_64"
+   ],
+   "featured": false,
+   "hidden": false,
+   "size": 168351792,
+   "sha256": "68dd78636db13cb05bdf736edf179c1f19c290b84f729c418c15b2bc0d9b7ef9",
+   "blocks": "a2d4d15dfce46e85fd4ef6c0d0098e4d707634435713965598e405ab52e2a52bd90eec1a96258c5e95a35612bd2c06a684af3af7e4d84d6dea63d640a078793d164c2b89c408c400b611bfbfb89e7ce765175956883458296f4f9ce63a19ec1ce91764c84eabc071328de237b2dcc15e04b99fad8d6ed0d820b4106f964dd1ea9fe020c069d08a50eeda92bc2085e147b829d2b2ad62f7f6369839e782ef0b645d6b82e8a4cb9b4ff31b14f92e06ac1bc067cc969c775d8376b9f2abfab182ebea11158ed52d06e001d9a12977a638025deaaa250ff2904262841c387cdb31e2a7fb1b8625693cfc21866d36c765f29fcbcad2b6084bc5c1d7c58985863a9ca3a96da36a35a356176a69044bdb1169bdf5ba62189c1a6062d404dc7e752275d4571100c88a8d135deb536e047bc2d70d0428f2dc119cb2e572857ea32d9f7257b7e75ecf35ef0017",
+   "job": "upload-mxyy7uw68tans",
+   "date": "2026-12-22T16:59:38Z",
+   "url": "https://github.com/hashemameen2007-max/rashcar-store/releases/download/app-app.revanced.android.youtube-1553866176-mxyy7uw68tans/app.revanced.android.youtube-20.14.43.apk",
+   "icon": "icons/app.revanced.android.youtube-mxyy7uw68tans.png"
+  }
+ ]
 }
