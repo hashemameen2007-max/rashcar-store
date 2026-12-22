@@ -36,6 +36,9 @@ label.tick{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--t
 dialog{background:var(--card);color:var(--text);border:1px solid #34404c;border-radius:22px;padding:22px;max-width:560px;width:calc(100% - 28px)}dialog::backdrop{background:#000a}
 @media(max-width:560px){.two{grid-template-columns:1fr}.app{flex-wrap:wrap}.app .btns{width:100%;justify-content:stretch}.app .btns button{flex:1;padding:10px 8px}}
 details{margin-top:14px}summary{cursor:pointer}
+.tabs{display:flex;gap:8px;margin-top:18px;border-bottom:1px solid var(--line)}.tab{border:0;border-radius:14px 14px 0 0;background:none;color:var(--mute);padding:11px 20px;border-bottom:3px solid transparent}.tab.on{color:var(--text);border-bottom-color:var(--blue)}
+.count{display:inline-block;min-width:24px;border-radius:12px;background:var(--bad);color:#1c0b09;font-size:14px;font-weight:700;padding:0 7px;margin-inline-start:8px}
+[hidden]{display:none!important}
 </style>
 <main id="app"></main>
 <script id="publish-yml" type="text/plain">
@@ -551,9 +554,10 @@ async function readApk(file) {
 // ------------------------------------------------------------------ GitHub
 const REPO = 'rashcar-store', BOX = REPO + '-files-', MAX = 250 * 1024 * 1024, PART = 5 * 1024 * 1024, CAR_SDK = 27;
 const INBOX_FULL = 2.5e9; // a repository of pieces isn't used beyond this
-const FILES_VERSION = 1;
+const FILES_VERSION = 2;
 // tests run against a server on the same computer; anywhere else it is always GitHub
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('api');
+const RELAY = local ? local + '/ntfy' : 'https://ntfy.sh'; // carries the cars' requests, needs no account
 const API = local || 'https://api.github.com', WEB = local || 'https://github.com';
 const TOKEN_PAGE = 'https://github.com/settings/tokens/new?scopes=repo,workflow&description=RASHCAR%20Store';
 const own = id => document.getElementById(id).textContent;
@@ -605,9 +609,9 @@ async function commit(files, message) {
   }
 }
 
-async function makeRepo(name, description) {
+async function makeRepo(name, description, secret = false) {
   if (await gh('GET', repo('', name)).catch(missing)) return false;
-  await gh('POST', '/user/repos', {name, description, auto_init: true, private: false, has_issues: false, has_projects: false, has_wiki: false});
+  await gh('POST', '/user/repos', {name, description, auto_init: true, private: secret, has_issues: false, has_projects: false, has_wiki: false});
   for (let n = 0; n < 15; n++) { // it takes GitHub a moment
     const r = await gh('GET', repo('/git/ref/heads/main', name)).catch(e => { if (e.status === 404 || e.status === 409) return null; throw e; });
     if (r) return true;
@@ -861,7 +865,7 @@ function login(problem) {
 function firstTime() {
   const msg = h('p', {role: 'status'}), go = h('button.main', {onclick: async () => {
     go.disabled = true;
-    try { await setUp(t => say(msg, t, 'mute')); home(); } catch (e) { console.warn(e); say(msg, e.message, 'bad'); go.disabled = false; }
+    try { await setUp(t => say(msg, t, 'mute')); await loadAdmin(); home(); hear(); } catch (e) { console.warn(e); say(msg, e.message, 'bad'); go.disabled = false; }
   }}, 'جهّز المتجر');
   fill(app, head(), h('.card', {}, h('p', {}, 'المتجر لسا مش معمول على حسابك. كبسة وحدة بتجهّزه، وما بتدفع إشي.'),
     h('p.mute.small', {}, `بينعمل على حسابك مستودعين عامّين: ${REPO} و ${BOX}1. أي حدا معه الرابط بيقدر ينزّل التطبيقات اللي فيهم، فلا تحط تطبيقات خاصة أو ما إلك حق توزّعها.`), h('.row', {}, go), msg));
@@ -871,21 +875,27 @@ function head() {
   return h('.top', {}, h('h1', {}, 'متجر RASHCAR'), h('span.mute.small', {}, 'حساب ', h('span.code', {}, me)), h('button', {onclick: () => {
     if (busy && !confirm('في تطبيق عم ينرفع. أطلع؟')) return;
     if (DESK && !confirm('بينمسح المفتاح من هالكمبيوتر، والمرة الجاي لازم تعمل واحد جديد. أكيد؟')) return;
-    saved.set(''); token = ''; me = null; login();
+    saved.set(''); token = ''; me = null; deaf(); login();
   }}, 'خروج'));
 }
 
-let list, queue;
+let list, queue, appsPane, appsTab, tab = '';
+function showTab(t) {
+  tab = t;
+  for (const [n, b, pane] of [['apps', appsTab, appsPane], ['cars', carsTab, carsPane]]) { pane.hidden = n !== t; b.classList.toggle('on', n === t); b.setAttribute('aria-selected', n === t); }
+}
 function home() {
   const pick = h('input', {type: 'file', accept: '.apk,application/vnd.android.package-archive', multiple: true, hidden: true, onchange: () => { add([...pick.files]); pick.value = ''; }});
   const drop = h('.drop', {tabIndex: 0, role: 'button', onclick: () => pick.click(), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } },
     ondragover: e => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
     ondrop: e => { e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]); }}, h('b', {}, '+ أضف تطبيق'), h('span.mute', {}, 'اسحب ملف APK لهون، أو اضغط واختاره. لحد 250 ميجا للملف.'));
   queue = h(); list = h();
-  fill(app, head(), drop, pick, queue, list,
-    h('h2', {}, 'السيارات'), h('.card', {}, h('p', {style: 'margin:0'}, 'أي تطبيق بتضيفه بيطلع لحاله بمتجر اللانشر خلال ٥ دقايق تقريباً.'),
-      DESK ? null : h('p.small.mute', {style: 'margin:10px 0 0'}, 'رابط هالصفحة من أي جهاز أو تلفون (بيشتغل بعد دقيقتين من التجهيز): ',
-        h('a', {href: `https://${me.toLowerCase()}.github.io/${REPO}/`, target: '_blank', rel: 'noopener', dir: 'ltr'}, `${me.toLowerCase()}.github.io/${REPO}`))));
+  appsPane = h('.pane', {}, drop, pick, queue, list, h('p.small.mute', {style: 'margin:22px 6px 0'}, 'أي تطبيق بتضيفه بيطلع لحاله بمتجر اللانشر خلال ٥ دقايق تقريباً.',
+    DESK ? null : [' رابط هالصفحة من أي جهاز أو تلفون: ', h('a', {href: `https://${me.toLowerCase()}.github.io/${REPO}/`, target: '_blank', rel: 'noopener', dir: 'ltr'}, `${me.toLowerCase()}.github.io/${REPO}`)]));
+  appsTab = h('button.tab', {role: 'tab', onclick: () => showTab('apps')}, 'التطبيقات');
+  fill(app, head(), h('.tabs', {role: 'tablist'}, appsTab, carsTab), appsPane, carsPane);
+  drawCars();
+  showTab(tab || (!admin || Object.values(admin.cars).some(c => c.state === 'wait') ? 'cars' : 'apps'));
   ups.forEach(u => queue.append(u.el));
   drawList();
 }
@@ -1009,10 +1019,11 @@ function edit(a) {
 async function start() {
   await loadCatalog();
   if (!catalog) return firstTime();
-  home();
+  await loadAdmin();
+  home(); hear();
   if ((catalog.files || 0) < FILES_VERSION) {
     const msg = h('p.small.mute', {role: 'status'}, 'بحدّث ملفات المتجر…');
-    app.insertBefore(msg, queue);
+    appsPane.insertBefore(msg, queue);
     await setUp(t => say(msg, t, 'small mute')).then(() => msg.remove(), e => say(msg, e.message, 'small bad'));
   }
   sweep().catch(e => console.warn(e));
@@ -1026,5 +1037,203 @@ async function begin() {
     await connect(k); await start();
   } catch (e) { console.warn(e); if (e.status === 401 || e.status === -3) login(e.message); else offline(e.message); }
 }
+
+// ------------------------------------------------------------------ which cars the launcher works on
+// The launcher (Guard.java) reads guard.json and cars/ID.json from the public repository CARS. The private one, SAFE, holds the
+// signing key, the key that opens requests, and the list of cars. Requests come over a relay that needs no account; only
+// this page can read them.
+const CARS = 'rashcar-cars', SAFE = 'rashcar-private', TURNS = 60000;
+let admin = null, ear = null, heard = new Set(), inbox = Promise.resolve(), lineOk = null;
+
+const RSA = {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, BOX_KEY = {name: 'RSA-OAEP', hash: 'SHA-1'}; // SHA-1 here: what Android's OAEP does on every version
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), utf = s => new TextEncoder().encode(s);
+const hex = u => [...u].map(x => x.toString(16).padStart(2, '0')).join('');
+
+/** As in Guard.plain: Arabic digits are the same digits. */
+const plain = s => s.normalize('NFC').replace(/[\u0660-\u0669\u06f0-\u06f9]/g, c => String(c.charCodeAt(0) & 15)).trim();
+
+async function stretch(password, salt) {
+  const k = await crypto.subtle.importKey('raw', utf(plain(password)), 'PBKDF2', false, ['deriveBits']);
+  const out = await crypto.subtle.deriveBits({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: TURNS}, k, 256);
+  const m = await crypto.subtle.importKey('raw', out, {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
+  const mac = async t => b64(new Uint8Array(await crypto.subtle.sign('HMAC', m, utf(t))));
+  return {check: await mac('check'), proof: await mac('proof')};
+}
+
+async function keyPair(kind, uses) {
+  const k = await crypto.subtle.generateKey({...kind, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1])}, true, uses);
+  return {priv: b64(new Uint8Array(await crypto.subtle.exportKey('pkcs8', k.privateKey))), pub: b64(new Uint8Array(await crypto.subtle.exportKey('spki', k.publicKey)))};
+}
+
+async function loadAdmin() {
+  const f = await gh('GET', repo('/contents/admin.json?ref=main', SAFE)).catch(missing);
+  admin = f ? JSON.parse(dec(f.content)) : null;
+}
+
+/** Writes one JSON file, on top of whatever is there now. {@code edit} returns false to leave it. */
+async function write(name, path, message, edit) {
+  for (let n = 1; ; n++) {
+    const f = await gh('GET', repo(`/contents/${path}?ref=main`, name)).catch(missing), was = f && JSON.parse(dec(f.content)), now = edit(was);
+    if (now === false) return was;
+    try {
+      await gh('PUT', repo('/contents/' + path, name), {message, branch: 'main', content: enc(JSON.stringify(now, null, 1)), ...(f ? {sha: f.sha} : {})});
+      return now;
+    } catch (e) {
+      if (e.status !== 409 && e.status !== 422 || n > 6) throw e;
+      await wait(600 * n);
+    }
+  }
+}
+const changeAdmin = async (message, edit) => { admin = await write(SAFE, 'admin.json', message, c => edit(c) === false ? false : c); };
+
+/** The first time it makes everything; afterwards only the password is new. Accepted cars don't notice. */
+async function setPassword(password, tell) {
+  if (!crypto.subtle) throw new Fail(0, 'هالمتصفح ما بيقدر يعمل المفاتيح. استعمل برنامج RASHCAR Admin.');
+  tell('بجهّز الحماية…');
+  await makeRepo(CARS, 'RASHCAR cars');
+  await makeRepo(SAFE, 'RASHCAR admin (keep private)', true);
+  const r = await gh('GET', repo('', SAFE));
+  if (r.private !== true) throw new Fail(0, `المستودع ${SAFE} على حسابك مش خاص. خليه Private من إعداداته على GitHub وجرّب كمان مرة.`);
+  await loadAdmin();
+  const salt = crypto.getRandomValues(new Uint8Array(16)), k = await stretch(password, salt);
+  const fresh = admin ? null : {v: 1, sign: await keyPair(RSA, ['sign', 'verify']), box: await keyPair(BOX_KEY, ['encrypt', 'decrypt']), topic: 'rc' + hex(crypto.getRandomValues(new Uint8Array(20))), cars: {}};
+  tell('بحفظ كلمة السر…');
+  admin = await write(SAFE, 'admin.json', 'Password', c => Object.assign(c || fresh, {proof: k.proof, passAt: Date.now()}));
+  await write(CARS, 'guard.json', 'Rules', () => ({v: 1, salt: b64(salt), iter: TURNS, check: k.check, topic: admin.topic, sign: admin.sign.pub, box: admin.box.pub, relay: RELAY}));
+}
+
+// ------------------------------------------------------------------ requests
+let boxKey = null;
+async function open(text) {
+  const m = JSON.parse(text);
+  boxKey = boxKey || await crypto.subtle.importKey('pkcs8', unb64(admin.box.priv), BOX_KEY, false, ['decrypt']);
+  const k = await crypto.subtle.importKey('raw', await crypto.subtle.decrypt(BOX_KEY, boxKey, unb64(m.k)), 'AES-GCM', false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(m.i)}, k, unb64(m.d))));
+}
+
+const ID = /^[2-9A-HJ-NP-Z]{10}$/, short = (s, n) => String(s || '').slice(0, n);
+
+/** One message from the relay; whatever isn't a request made with the password is left alone. */
+async function arrived(m) {
+  if (heard.has(m.id)) return;
+  heard.add(m.id);
+  let r;
+  try { r = await open(m.message); } catch (e) { return; }
+  if (!ID.test(r.id) || r.proof !== admin.proof) return;
+  const old = admin.cars[r.id];
+  if (old && old.asked >= m.time) return; // told already
+  if (old && old.state === 'ok') { old.asked = m.time; return; } // the car finds its permit by itself
+  const car = {name: short(r.name, 60), model: short(r.model, 60), os: short(r.os, 12), app: short(r.app, 12)};
+  if (old && old.state === 'wait' && old.name === car.name && old.app === car.app) { old.asked = m.time; return; }
+  await changeAdmin('Request ' + r.id, c => {
+    const o = c.cars[r.id];
+    if (o && (o.asked >= m.time || o.state === 'ok')) return false;
+    c.cars[r.id] = {...o, ...car, asked: m.time, state: 'wait', was: o && o.state === 'no' ? 'no' : (o && o.was) || ''};
+  });
+  drawCars();
+}
+
+function hear() {
+  if (!admin || ear) return;
+  ear = new EventSource(`${RELAY}/${admin.topic}/sse?since=12h`);
+  const line = ok => { if (lineOk !== ok) { lineOk = ok; drawCars(); } };
+  ear.onopen = () => line(true);
+  ear.onmessage = e => { const m = JSON.parse(e.data); if (m.event === 'message') inbox = inbox.then(() => arrived(m)).catch(x => { heard.delete(m.id); console.warn(x); }); };
+  ear.onerror = () => { line(false); if (ear.readyState === 2) { ear = null; setTimeout(hear, 10000); } };
+}
+function deaf() { if (ear) ear.close(); ear = null; admin = null; boxKey = null; heard = new Set(); lineOk = null; }
+
+// ------------------------------------------------------------------ answers
+/** ok = accepted, no = refused or stopped. A waiting car looks into the account every few seconds. */
+async function decide(id, state, extra = {}) {
+  const old = admin.cars[id] || {}, at = Math.max(Date.now(), (old.at || 0) + 1), p = JSON.stringify({id, state, at});
+  const k = await crypto.subtle.importKey('pkcs8', unb64(admin.sign.priv), RSA, false, ['sign']);
+  const permit = JSON.stringify({p, s: b64(new Uint8Array(await crypto.subtle.sign(RSA, k, utf(p))))});
+  await write(CARS, `cars/${id}.json`, (state === 'ok' ? 'Accept ' : 'Stop ') + id, () => JSON.parse(permit));
+  await changeAdmin((state === 'ok' ? 'Accept ' : 'Stop ') + id, c => { c.cars[id] = {...c.cars[id], ...extra, state, at, was: ''}; });
+}
+
+// ------------------------------------------------------------------ the page
+const carsPane = h('.pane'), carsTab = h('button.tab', {role: 'tab', onclick: () => showTab('cars')}, 'السيارات');
+const day = ms => new Date(ms).toLocaleString('ar-JO-u-nu-latn', {day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit'});
+const shown = id => id.slice(0, 5) + '-' + id.slice(5);
+let find = '', changing = false, note = null, noteId = 0;
+/** What just happened, on top of the page for a while (the page may be drawn again meanwhile). */
+function tellTop(t) { note = t; clearTimeout(noteId); if (t) noteId = setTimeout(() => { note = null; drawCars(); }, 15000); drawCars(); }
+
+function drawCars() {
+  const all = admin ? Object.entries(admin.cars) : [], by = (s, k) => all.filter(([, c]) => c.state === s).sort((a, b) => (b[1][k] || 0) - (a[1][k] || 0));
+  const waiting = by('wait', 'asked'), ok = by('ok', 'at'), no = by('no', 'at');
+  fill(carsTab, 'السيارات', waiting.length ? h('span.count', {}, String(waiting.length)) : null);
+  document.title = (waiting.length ? `(${waiting.length}) طلب جديد · ` : '') + 'متجر RASHCAR';
+  if (carsPane.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.value) { later(); return; } // somebody is typing
+  if (!admin) return fill(carsPane, passwordCard(true));
+
+  const opens = 'إذا شاشتها شغالة، اللانشر بيفتح لحاله خلال دقيقة تقريباً.', stopped = 'بيسكّر اللانشر عندها أول ما يكون عندها إنترنت وتكون واقفة.';
+  const car = ([id, c]) => {
+    const who = `«${c.name || shown(id)}»`, msg = h('p.small', {role: 'status', style: 'margin:0'}), btns = h('.btns');
+    const run = async f => {
+      const off = v => [...btns.children].forEach(b => { b.disabled = v; });
+      off(true); say(msg, 'لحظة…', 'small mute');
+      try { tellTop(await f()); } catch (e) { console.warn(e); say(msg, e.message, 'small bad'); off(false); }
+    };
+    const accept = async () => { await decide(id, 'ok'); return `${who} انقبلت. ${opens}`; };
+    fill(btns, ...(c.state === 'wait' ? [h('button.main', {onclick: () => run(accept)}, 'اقبل'), h('button.del', {onclick: () => run(async () => { await decide(id, 'no'); return `${who} انرفضت.`; })}, 'ارفض')]
+      : c.state === 'ok' ? [h('button', {onclick: () => rename(id, c)}, 'الاسم'), h('button.del', {onclick: () => { if (confirm(`أوقّف اللانشر عند ${who}؟ ${stopped}`)) run(async () => { await decide(id, 'no'); return `${who} توقفت. ${stopped}`; }); }}, 'وقّفها')]
+      : [h('button.main', {onclick: () => run(accept)}, 'اقبلها')]));
+    return h('.card.app', {}, h('.noicon', {}, '🚗'), h('', {}, h('.n', {}, h('bdi', {}, c.name || 'بدون اسم'), c.state === 'wait' && c.was === 'no' ? h('span.tag.off', {}, 'كانت موقوفة') : null),
+      h('.small.mute', {}, h('span.code', {}, shown(id)), ' ', c.state === 'wait' ? day(c.asked * 1000) : (c.state === 'ok' ? 'مقبولة من ' : 'موقوفة من ') + day(c.at)),
+      c.model ? h('.small.mute', {}, h('bdi', {}, c.model), c.os ? [' · أندرويد ', h('bdi', {}, c.os)] : null) : null, msg), btns);
+  };
+  const accepted = h(), rows = () => {
+    const l = ok.filter(([id, c]) => !find || `${c.name} ${shown(id)} ${id}`.toLowerCase().includes(find.toLowerCase()));
+    fill(accepted, l.length ? l.map(car) : h('.card.mute', {}, ok.length ? 'ما لقيت سيارة هيك.' : 'لسا ما في.'));
+  };
+  if (ok.length <= 8) find = '';
+  rows();
+  fill(carsPane, note ? h('p.ok', {role: 'status', style: 'margin:16px 6px 0'}, note) : null,
+    lineOk === false ? h('p.warn', {style: 'margin:16px 6px 0'}, 'خط الطلبات مقطوع هلأ، بجرّب لحالي. بتقدر تقبل سيارة برقمها من تحت.') : null,
+    h('h2', {}, `طلبات جديدة (${waiting.length})`), waiting.length ? waiting.map(car) : h('.card.mute', {}, 'ما في طلبات. لما حدا يكتب كلمة السر بسيارته بيطلع هون لحاله.'),
+    h('h2', {}, `سيارات مقبولة (${ok.length})`), ok.length > 8 ? h('input', {type: 'search', value: find, placeholder: 'دوّر بالاسم أو الرقم', oninput: e => { find = e.target.value; rows(); }}) : null, accepted,
+    no.length ? h('details', {}, h('summary', {}, `مرفوضة أو موقوفة (${no.length})`), no.map(car)) : null,
+    h('h2', {}, 'قبول برقم السيارة'), byNumber(), h('h2', {}, 'كلمة السر'), passwordCard(false));
+}
+let laterId = 0;
+function later() { clearTimeout(laterId); laterId = setTimeout(drawCars, 4000); }
+
+function rename(id, c) {
+  const n = prompt('اسم السيارة أو صاحبها:', c.name || '');
+  if (n !== null && n.trim()) changeAdmin('Name of ' + id, a => { if (!a.cars[id]) return false; a.cars[id].name = n.trim().slice(0, 60); }).then(drawCars, e => alert(e.message));
+}
+
+/** For a car whose request didn't get through: the driver reads the number from the screen. */
+function byNumber() {
+  const num = h('input', {dir: 'ltr', maxLength: 12, placeholder: 'XXXXX-XXXXX', autocomplete: 'off'}), name = h('input', {maxLength: 60}), msg = h('p.small', {role: 'status', style: 'margin:10px 0 0'});
+  const go = h('button', {onclick: async () => {
+    const id = num.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (!ID.test(id)) return say(msg, 'الرقم ١٠ خانات، زي ما هو مكتوب على شاشة السيارة.', 'small warn');
+    go.disabled = true; say(msg, 'لحظة…', 'small mute');
+    try {
+      await decide(id, 'ok', name.value.trim() ? {name: name.value.trim()} : {});
+      num.value = name.value = ''; tellTop(`${shown(id)} انقبلت. إذا شاشتها شغالة، اللانشر بيفتح لحاله خلال دقيقتين.`); scrollTo(0, 0);
+    } catch (e) { console.warn(e); say(msg, e.message, 'small bad'); go.disabled = false; }
+  }}, 'اقبلها');
+  return h('.card', {}, h('p.small.mute', {}, 'إذا ما وصلك طلب من سيارة: الرقم مكتوب على شاشتها.'), h('.two', {}, h('label', {}, 'رقم السيارة', num), h('label', {}, 'الاسم', name)), h('.row', {}, go), msg);
+}
+
+function passwordCard(first) {
+  if (!first && !changing) return h('.card', {}, h('p', {style: 'margin:0'}, 'محطوطة من ' + day(admin.passAt) + '. إذا غيّرتها، السيارات المقبولة بتضل شغالة.'), h('.row', {}, h('button', {onclick: () => { changing = true; drawCars(); }}, 'غيّر كلمة السر')));
+  const p = h('input', {type: 'password', autocomplete: 'new-password', maxLength: 100, dir: 'auto'}), q = h('input', {type: 'password', autocomplete: 'new-password', maxLength: 100, dir: 'auto'}), msg = h('p.small', {role: 'status', style: 'margin:10px 0 0'});
+  const see = h('input', {type: 'checkbox', onchange: () => { p.type = q.type = see.checked ? 'text' : 'password'; }});
+  const go = h('button.main', {onclick: async () => {
+    if (plain(p.value).length < 6) return say(msg, 'كلمة السر لازم تكون ٦ خانات أو أكثر.', 'small warn');
+    if (plain(p.value) !== plain(q.value)) return say(msg, 'الكلمتين مش زي بعض.', 'small warn');
+    go.disabled = true;
+    try { await setPassword(p.value, t => say(msg, t, 'small mute')); p.value = q.value = ''; changing = false; tellTop(first ? 'الحماية شغالة. ركّب اللانشر الجديد على السيارات، وطلباتها بتطلع هون.' : 'كلمة السر تغيّرت. بتوصل للسيارات الجديدة خلال ٥ دقايق.'); hear(); scrollTo(0, 0); } catch (e) { console.warn(e); say(msg, e.message, 'small bad'); go.disabled = false; }
+  }}, first ? 'شغّل الحماية' : 'احفظها');
+  return h('.card', {}, first ? [h('p', {}, h('b', {}, 'حط كلمة سر للّانشر')), h('p.small.mute', {}, 'أي سيارة بدها تكتب كلمة السر أول، وبعدها إنت بتقبلها من هون. بدون قبولك اللانشر ما بيفتح. اختار كلمة مش مستعملها بمكان ثاني.')] : null,
+    h('.two', {}, h('label', {}, 'كلمة السر', p), h('label', {}, 'مرة ثانية', q)), h('label.tick', {}, see, 'أظهرها'), h('.row', {}, go, first ? null : h('button', {onclick: () => { p.value = q.value = ''; changing = false; drawCars(); }}, 'إلغاء')), msg);
+}
+
 begin();
 </script>
