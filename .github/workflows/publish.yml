@@ -1,0 +1,28 @@
+# rashcar-store files 1
+name: publish
+run-name: publish ${{ inputs.job }}
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: upload to publish
+        required: true
+      from:
+        description: repository it was uploaded to
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Put the app into the store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+          FROM: ${{ inputs.from }}
+        run: |
+          git clone --quiet --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store
+          cd store
+          python3 tools/publish.py

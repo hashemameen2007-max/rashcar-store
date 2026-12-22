@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>متجر RASHCAR</title>
+<style id="css">
+:root{--bg:#07090c;--card:#12161c;--line:#222a33;--blue:#3fa9ff;--text:#f2f4f6;--mute:#97a0aa;--ok:#5fd08a;--warn:#ffb74d;--bad:#ff8a80}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--text);font:17px/1.55 "Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+body{margin:0;padding:22px 16px 90px}
+main{max-width:860px;margin:0 auto}
+h1{font-size:25px;margin:0}h2{font-size:15px;color:var(--blue);font-weight:600;margin:30px 6px 10px}
+a{color:var(--blue)}p{margin:0 0 10px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top h1{flex:1;min-width:200px}
+.mute{color:var(--mute)}.small{font-size:14px}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:12px}
+button,.btn{font:inherit;color:var(--text);background:#1a2129;border:1px solid var(--line);border-radius:26px;padding:10px 22px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button:hover,.btn:hover{border-color:#3a4654}button:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.main,.btn.main{background:#1e78c8;border-color:#1e78c8}button.del{color:var(--bad)}button:disabled{opacity:.45;cursor:default}
+input,textarea,select{font:inherit;color:var(--text);background:#0b0f14;border:1px solid #2c3642;border-radius:13px;padding:10px 14px;width:100%}
+textarea{min-height:76px;resize:vertical}label{display:block;margin-top:12px;font-size:14px;color:var(--mute)}label>input,label>textarea{margin-top:4px;color:var(--text);font-size:17px}
+label.tick{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--text)}label.tick input{width:21px;height:21px;margin:0;accent-color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.steps{padding:0;margin:0;list-style:none;counter-reset:s}.steps li{counter-increment:s;padding:4px 50px 22px 0;position:relative}.steps li:last-child{padding-bottom:4px}
+.steps li:before{content:counter(s);position:absolute;right:0;top:0;width:34px;height:34px;border-radius:50%;background:#16324a;color:#a9d8ff;display:grid;place-items:center;font-weight:700}
+.drop{border:2px dashed #35506a;border-radius:22px;padding:38px 18px;text-align:center;background:#0c1118;cursor:pointer;margin-top:18px}.drop.over{border-color:var(--blue);background:#0f1d2b}
+.drop b{display:block;font-size:20px;margin-bottom:4px}
+.app{display:flex;gap:14px;align-items:center}.app img,.app .noicon{width:60px;height:60px;border-radius:14px;flex:none;object-fit:contain}.app .noicon{background:#1d2630;display:grid;place-items:center;font-size:26px}
+.app>div{flex:1;min-width:0}.app .n{font-size:18px;font-weight:600;overflow-wrap:anywhere}.app .btns{flex:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:12.5px;border-radius:9px;padding:1px 9px;margin-inline-start:6px;background:#203040;color:#a9d8ff;vertical-align:middle;font-weight:400}.tag.off{background:#3a2a20;color:#ffcfa0}
+.bar{height:12px;border-radius:6px;background:#1d242d;overflow:hidden;margin:12px 0 6px}.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.code{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace;background:#0b0f14;border:1px solid var(--line);border-radius:9px;padding:2px 10px;display:inline-block;overflow-wrap:anywhere}
+.pic{width:84px;height:84px;border-radius:18px;background:#0b0f14;border:1px solid var(--line);object-fit:contain;cursor:pointer}
+dialog{background:var(--card);color:var(--text);border:1px solid #34404c;border-radius:22px;padding:22px;max-width:560px;width:calc(100% - 28px)}dialog::backdrop{background:#000a}
+@media(max-width:560px){.two{grid-template-columns:1fr}.app{flex-wrap:wrap}.app .btns{width:100%;justify-content:stretch}.app .btns button{flex:1;padding:10px 8px}}
+details{margin-top:14px}summary{cursor:pointer}
+</style>
+<main id="app"></main>
+<script id="publish-yml" type="text/plain">
+# rashcar-store files 1
+name: publish
+run-name: publish ${{ inputs.job }}
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: upload to publish
+        required: true
+      from:
+        description: repository it was uploaded to
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Put the app into the store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+          FROM: ${{ inputs.from }}
+        run: |
+          git clone --quiet --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store
+          cd store
+          python3 tools/publish.py
+</script>
+<script id="publish-py" type="text/plain">
+# rashcar-store files 1
+"""Puts one uploaded app into the store.
+
+The admin page can't hand a big file to GitHub's releases straight from a browser, so it uploads it in small pieces to a
+branch of a second repository. This script (run by GitHub, for free) joins the pieces, checks the result, makes a release
+of it and writes it into catalog.json, which is what the cars read.
+"""
+import glob
+import hashlib
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+
+REPO = os.environ["GITHUB_REPOSITORY"]
+API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
+TOKEN = os.environ["GH_TOKEN"]
+JOB, FROM = os.environ["JOB"], os.environ["FROM"]
+MAX = 300 * 1024 * 1024
+BLOCK = 4 * 1024 * 1024  # the launcher knows this size too
+
+
+def stop(why):
+    print("::error::" + why)
+    sys.exit(1)
+
+
+def run(*cmd, cwd=None):
+    return subprocess.run(cmd, cwd=cwd, check=True, stdout=subprocess.PIPE).stdout.decode("utf-8", "replace")
+
+
+def api(method, path, body=None, data=None, length=None, kind=None, repo=REPO, raw=False):
+    url = path if "://" in path else API + "/repos/" + repo + path
+    head = {"Authorization": "Bearer " + TOKEN, "Accept": "application/vnd.github.raw+json" if raw else "application/vnd.github+json",
+            "User-Agent": "rashcar-store"}
+    if body is not None:
+        data = json.dumps(body).encode()
+    if length is not None:
+        head["Content-Length"] = str(length)
+    head["Content-Type"] = kind or "application/json"
+    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=head, method=method), timeout=600) as r:
+        out = r.read()
+    return out if raw else json.loads(out) if out else None
+
+
+def piece(repo, sha, path):
+    """One uploaded piece into a file; its name is the fingerprint of what's in it."""
+    for n in range(6):
+        try:
+            if n % 2:  # the other way to the same bytes
+                u = "https://raw.githubusercontent.com/%s/%s/%s" % (repo, JOB, os.path.basename(path))
+                with urllib.request.urlopen(u, timeout=300) as i:
+                    b = i.read()
+            else:
+                b = api("GET", "/git/blobs/" + sha, repo=repo, raw=True)
+            if hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest() != sha:
+                raise OSError("damaged on the way")
+            with open(path, "wb") as f:
+                f.write(b)
+            return
+        except (urllib.error.URLError, OSError) as e:
+            print("piece:", e)
+            if n == 5:
+                raise
+            time.sleep(3 * (n + 1))
+
+
+def badging(apk):
+    """What Android's own tool says about the app, when it is there."""
+    tools = sorted(glob.glob(os.path.join(os.environ.get("ANDROID_HOME", "/usr/local/lib/android/sdk"), "build-tools", "*", "aapt")))
+    if not tools:
+        return {}
+    r = subprocess.run([tools[-1], "dump", "badging", apk], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    t = r.stdout.decode("utf-8", "replace")
+    m = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']*)'", t, re.M)
+    if not m:
+        return {}
+    out = {"id": m.group(1), "versionCode": int(m.group(2)), "versionName": m.group(3)}
+    m = re.search(r"^(?:sdkVersion|minSdkVersion):'(\d+)'", t, re.M)
+    if m:
+        out["minSdk"] = int(m.group(1))
+    return out
+
+
+def blocks(path):
+    """A short fingerprint of every 4 MB, so that a car can mend a download instead of starting over."""
+    out = []
+    with open(path, "rb") as f:
+        while True:
+            b = f.read(BLOCK)
+            if not b:
+                return "".join(out)
+            out.append(hashlib.sha256(b).hexdigest()[:16])
+
+
+def main():
+    if not re.fullmatch(r"upload-[0-9a-z]{6,40}", JOB) or not re.fullmatch(r"rashcar-store-files-\d{1,4}", FROM):
+        stop("bad upload name")
+    owner = REPO.split("/")[0]
+    here = os.getcwd()
+    inbox = os.path.join(os.path.dirname(here), "inbox-" + JOB)
+    shutil.rmtree(inbox, ignore_errors=True)
+    os.makedirs(inbox)
+    box = owner + "/" + FROM
+    try:
+        tree = api("GET", "/git/trees/" + JOB, repo=box)["tree"]
+    except urllib.error.HTTPError as e:
+        stop("the upload isn't there any more (%d)" % e.code)
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda t: piece(box, t["sha"], os.path.join(inbox, os.path.basename(t["path"]))), [t for t in tree if t["type"] == "blob"]))
+    with open(os.path.join(inbox, "job.json"), encoding="utf-8") as f:
+        job = json.load(f)
+
+    # ---- one file again
+    apk = os.path.join(inbox, "app.apk")
+    sha = hashlib.sha256()
+    size = 0
+    with open(apk, "wb") as out:
+        for i in range(int(job["parts"])):
+            with open(os.path.join(inbox, "part-%04d" % i), "rb") as p:
+                while True:
+                    b = p.read(1 << 20)
+                    if not b:
+                        break
+                    out.write(b)
+                    sha.update(b)
+                    size += len(b)
+    if size != int(job["size"]) or size > MAX:
+        stop("size is %d, not %s" % (size, job["size"]))
+    try:
+        with zipfile.ZipFile(apk) as z:
+            z.getinfo("AndroidManifest.xml")
+    except Exception:
+        stop("this isn't an APK")
+    app = {k: job.get(k) for k in ("id", "name", "desc", "category", "versionCode", "versionName", "minSdk", "abis", "featured", "hidden")}
+    app.update(badging(apk))
+    if not re.fullmatch(r"[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+", app["id"] or ""):
+        stop("bad package name")
+    app.update(size=size, sha256=sha.hexdigest(), blocks=blocks(apk), job=JOB, date=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    print("%s %s (%s), %d bytes" % (app["id"], app["versionName"], app["versionCode"], size))
+
+    # ---- the release that holds it
+    tag = "app-%s-%s-%s" % (app["id"], app["versionCode"], JOB[7:])
+    name = "%s-%s.apk" % (app["id"], re.sub(r"[^A-Za-z0-9._-]+", "_", str(app["versionName"] or app["versionCode"])).strip("._") or "app")
+    try:  # a second run of the same job
+        api("DELETE", "/releases/%d" % api("GET", "/releases/tags/" + urllib.parse.quote(tag))["id"])
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+    rel = api("POST", "/releases", {"tag_name": tag, "target_commitish": "main", "name": "%s %s" % (app["name"], app["versionName"]), "body": app["desc"] or ""})
+    up = rel["upload_url"].split("{")[0] + "?name=" + urllib.parse.quote(name)
+    for n in range(4):
+        try:
+            with open(apk, "rb") as f:
+                asset = api("POST", up, data=f, length=size, kind="application/vnd.android.package-archive")
+            break
+        except (urllib.error.URLError, OSError) as e:
+            print("upload:", e)
+            if n == 3:
+                stop("the release didn't take the file")
+            time.sleep(5 * (n + 1))
+            for a in api("GET", "/releases/%d" % rel["id"]).get("assets", []):  # half a file
+                api("DELETE", "/releases/assets/%d" % a["id"])
+    if asset["size"] != size:
+        stop("the release holds %d bytes" % asset["size"])
+    app["url"] = asset["browser_download_url"]
+
+    # ---- the list; somebody else may be changing it at the same moment
+    icon = "icons/%s-%s.png" % (app["id"], JOB[7:])
+    has_icon = os.path.exists(os.path.join(inbox, "icon.png"))
+    run("git", "config", "user.name", "github-actions[bot]")
+    run("git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+    for n in range(25):
+        run("git", "fetch", "--quiet", "--depth", "1", "origin", "main")
+        run("git", "reset", "--quiet", "--hard", "FETCH_HEAD")
+        with open("catalog.json", encoding="utf-8") as f:
+            cat = json.load(f)
+        apps = cat.setdefault("apps", [])
+        old = next((a for a in apps if a["id"] == app["id"]), None)
+        new = dict(app)
+        if has_icon:
+            os.makedirs("icons", exist_ok=True)
+            for i in glob.glob("icons/%s-*.png" % app["id"]):
+                os.remove(i)
+            shutil.copy(os.path.join(inbox, "icon.png"), icon)
+            new["icon"] = icon
+        else:
+            new["icon"] = (old or {}).get("icon", "")
+        if old:
+            apps[apps.index(old)] = new
+        else:
+            apps.append(new)
+        num = int(FROM.rsplit("-", 1)[1])
+        was = cat.get("inbox") or {}
+        cat["inbox"] = {"n": num, "bytes": (was.get("bytes", 0) if was.get("n") == num else 0) + size}
+        cat["updated"] = app["date"]
+        with open("catalog.json", "w", encoding="utf-8", newline="\n") as f:
+            json.dump(cat, f, ensure_ascii=False, indent=1)
+        run("git", "add", "-A", "catalog.json", "icons") if os.path.isdir("icons") else run("git", "add", "catalog.json")
+        run("git", "commit", "--quiet", "-m", "%s %s" % (app["id"], app["versionName"]))
+        if subprocess.run(["git", "push", "--quiet", "origin", "HEAD:main"]).returncode == 0:
+            break
+        if n == 24:
+            stop("couldn't write the list")
+        time.sleep(random.uniform(1, 3 + n / 3))
+    print("in the store:", app["url"])
+
+    # ---- keep the version before it (a car may be in the middle of it), drop the older ones
+    try:
+        mine = [r for page in (1, 2, 3) for r in api("GET", "/releases?per_page=100&page=%d" % page) if r["tag_name"].startswith("app-%s-" % app["id"])]
+        mine.sort(key=lambda r: r["id"], reverse=True)
+        for r in [r for r in mine if r["id"] != rel["id"]][1:]:
+            api("DELETE", "/releases/%d" % r["id"])
+            api("DELETE", "/git/refs/tags/" + urllib.parse.quote(r["tag_name"]))
+    except Exception as e:  # only tidying up
+        print("old versions:", e)
+
+
+main()
+</script>
+<script id="js">
+// ------------------------------------------------------------------ reading an APK in the browser: name, version, icon
+const bytes = async (f, a, b) => new Uint8Array(await f.slice(a, b).arrayBuffer());
+const view = u => new DataView(u.buffer, u.byteOffset, u.byteLength);
+
+async function openZip(file) {
+  const from = Math.max(0, file.size - 65557), tail = await bytes(file, from, file.size), t = view(tail);
+  let p = tail.length - 22;
+  while (p >= 0 && t.getUint32(p, true) !== 0x06054b50) p--;
+  if (p < 0) throw new Error('zip');
+  const off = t.getUint32(p + 16, true), cd = await bytes(file, off, off + t.getUint32(p + 12, true)), d = view(cd), all = new Map(), dec = new TextDecoder();
+  for (let q = 0; q + 46 <= cd.length && d.getUint32(q, true) === 0x02014b50;) {
+    const n = d.getUint16(q + 28, true), name = dec.decode(cd.subarray(q + 46, q + 46 + n));
+    all.set(name, {how: d.getUint16(q + 10, true), packed: d.getUint32(q + 20, true), size: d.getUint32(q + 24, true), off: d.getUint32(q + 42, true)});
+    q += 46 + n + d.getUint16(q + 30, true) + d.getUint16(q + 32, true);
+  }
+  return {
+    names: [...all.keys()], size: n => all.get(n).size,
+    async read(n) {
+      const e = all.get(n);
+      if (!e) return null;
+      const h = view(await bytes(file, e.off, e.off + 30)), s = e.off + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = file.slice(s, s + e.packed);
+      if (e.how === 0) return new Uint8Array(await part.arrayBuffer());
+      return new Uint8Array(await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    }
+  };
+}
+
+function strings(u, at) {
+  const d = view(u), n = d.getUint32(at + 8, true), utf8 = d.getUint32(at + 16, true) & 256, head = d.getUint16(at + 2, true), start = at + d.getUint32(at + 20, true);
+  const out = new Array(n), t8 = new TextDecoder(), t16 = new TextDecoder('utf-16le');
+  for (let i = 0; i < n; i++) {
+    let p = start + d.getUint32(at + head + i * 4, true);
+    try {
+      if (utf8) {
+        if (u[p++] & 128) p++;
+        let l = u[p++];
+        if (l & 128) l = (l & 127) << 8 | u[p++];
+        out[i] = t8.decode(u.subarray(p, p + l));
+      } else {
+        let l = d.getUint16(p, true); p += 2;
+        if (l & 32768) { l = (l & 32767) << 16 | d.getUint16(p, true); p += 2; }
+        out[i] = t16.decode(u.subarray(p, p + l * 2));
+      }
+    } catch (e) { out[i] = ''; }
+  }
+  return out;
+}
+
+/** Android's binary XML → a tree of {tag, at: {name or resource id: {type, data, text}}, kids}. */
+function axml(u) {
+  const d = view(u);
+  let s = [], ids = [];
+  const root = {tag: '', at: {}, kids: []}, stack = [root];
+  for (let p = d.getUint16(2, true); p + 8 <= u.length;) {
+    const type = d.getUint16(p, true), size = d.getUint32(p + 4, true);
+    if (size < 8) break;
+    if (type === 1) s = strings(u, p);
+    else if (type === 0x180) for (let i = p + 8; i < p + size; i += 4) ids.push(d.getUint32(i, true));
+    else if (type === 0x102) {
+      const e = {tag: s[d.getUint32(p + 20, true)], at: {}, kids: []}, first = p + 16 + d.getUint16(p + 24, true), each = d.getUint16(p + 26, true), n = d.getUint16(p + 28, true);
+      for (let i = 0; i < n; i++) {
+        const a = first + i * each, name = d.getUint32(a + 4, true), raw = d.getUint32(a + 8, true), v = {type: u[a + 15], data: d.getUint32(a + 16, true)};
+        v.text = v.type === 3 ? s[v.data] : raw !== 0xffffffff ? s[raw] : undefined;
+        if (s[name]) e.at[s[name]] = v;
+        if (ids[name]) e.at[ids[name]] = v;
+      }
+      stack[stack.length - 1].kids.push(e);
+      stack.push(e);
+    } else if (type === 0x103 && stack.length > 1) stack.pop();
+    p += size;
+  }
+  return root;
+}
+
+/** resources.arsc → get(id) = every variant of that resource. */
+function arsc(u) {
+  const d = view(u), pool = strings(u, 12), types = [];
+  for (let p = 12; p + 8 <= u.length;) {
+    const type = d.getUint16(p, true), size = d.getUint32(p + 4, true);
+    if (size < 8) break;
+    if (type === 0x200) {
+      const pkg = d.getUint32(p + 8, true);
+      for (let q = p + d.getUint16(p + 2, true); q + 8 <= p + size;) {
+        const t = d.getUint16(q, true), z = d.getUint32(q + 4, true);
+        if (z < 8) break;
+        if (t === 0x201) types.push({pkg, id: u[q + 8], at: q});
+        q += z;
+      }
+    }
+    p += size;
+  }
+  return {
+    get(id) {
+      const out = [];
+      for (const t of types) {
+        if (t.pkg !== id >>> 24 || t.id !== (id >>> 16 & 255)) continue;
+        const q = t.at, n = d.getUint32(q + 12, true), base = q + d.getUint32(q + 16, true), idx = q + d.getUint16(q + 2, true), want = id & 65535, flags = u[q + 9], c = q + 20;
+        let off = -1;
+        if (flags & 1) {
+          for (let i = 0; i < n; i++) if (d.getUint16(idx + i * 4, true) === want) off = d.getUint16(idx + i * 4 + 2, true) * 4;
+        } else if (want < n) {
+          off = flags & 2 ? d.getUint16(idx + want * 2, true) : d.getUint32(idx + want * 4, true);
+          off = off === (flags & 2 ? 0xffff : 0xffffffff) ? -1 : flags & 2 ? off * 4 : off;
+        }
+        if (off < 0) continue;
+        const e = base + off, f = d.getUint16(e + 2, true);
+        if (f & 8) out.push({lang: u[c + 8], density: d.getUint16(c + 14, true), type: f >> 8, data: d.getUint32(e + 4, true)});
+        else if (!(f & 1)) {
+          const v = e + d.getUint16(e, true);
+          out.push({lang: u[c + 8], density: d.getUint16(c + 14, true), type: u[v + 3], data: d.getUint32(v + 4, true)});
+        }
+      }
+      for (const o of out) if (o.type === 3) o.text = pool[o.data];
+      return out;
+    }
+  };
+}
+
+function apkTools(zip, res) {
+  const isColor = v => v.type >= 0x1c && v.type <= 0x1f;
+  const css = n => `rgba(${n >>> 16 & 255},${n >>> 8 & 255},${n & 255},${(n >>> 24) / 255})`;
+  function all(v, depth = 0) {
+    if (!v) return [];
+    if (v.type !== 1 || depth > 8 || !res) return [v];
+    return res.get(v.data).flatMap(o => o.type === 1 ? all(o, depth + 1) : [o]);
+  }
+  const text = v => {
+    if (!v) return '';
+    if (v.text !== undefined && v.type !== 1) return v.text;
+    const l = all(v).filter(o => o.text);
+    return (l.find(o => !o.lang) || l[0] || {}).text || '';
+  };
+  async function picture(name) {
+    const b = await zip.read(name);
+    return b && createImageBitmap(new Blob([b]));
+  }
+  const num = (v, el) => !v ? 0 : v.type === 4 ? new DataView(new Uint32Array([v.data]).buffer).getFloat32(0, true)
+    : v.type === 5 ? (v.data >> 8) / [1, 128, 32768, 8388608][v.data >> 4 & 3] : v.data | 0;
+  const colorOf = v => { const c = all(v).find(isColor); return c ? css(c.data) : null; };
+  /** A vector drawable: its paths are the same language as the browser's. */
+  function vector(x, g, S) {
+    const w = num(x.at.viewportWidth) || 108, h = num(x.at.viewportHeight) || 108;
+    const walk = (e, g) => {
+      for (const k of e.kids) {
+        g.save();
+        if (k.tag === 'group') {
+          const px = num(k.at.pivotX), py = num(k.at.pivotY);
+          g.translate(num(k.at.translateX) + px, num(k.at.translateY) + py);
+          g.rotate(num(k.at.rotation) * Math.PI / 180);
+          g.scale(k.at.scaleX ? num(k.at.scaleX) : 1, k.at.scaleY ? num(k.at.scaleY) : 1);
+          g.translate(-px, -py);
+          walk(k, g);
+        } else if (k.tag === 'path' && text(k.at.pathData)) {
+          const path = new Path2D(text(k.at.pathData)), fill = colorOf(k.at.fillColor), line = colorOf(k.at.strokeColor);
+          if (fill) { g.globalAlpha = k.at.fillAlpha ? num(k.at.fillAlpha) : 1; g.fillStyle = fill; g.fill(path, num(k.at.fillType) === 1 ? 'evenodd' : 'nonzero'); }
+          if (line) { g.globalAlpha = 1; g.strokeStyle = line; g.lineWidth = num(k.at.strokeWidth); g.stroke(path); }
+        }
+        g.restore();
+      }
+    };
+    g.save(); g.scale(S / w, S / h); walk(x, g); g.restore();
+  }
+  async function draw(v, g, S, depth = 0) {
+    const l = all(v), c = l.find(isColor);
+    if (c) { g.fillStyle = css(c.data); g.fillRect(0, 0, S, S); return true; }
+    const files = l.filter(o => o.text && zip.names.includes(o.text)).sort((a, b) => (b.density < 0xfff0 ? b.density : 0) - (a.density < 0xfff0 ? a.density : 0));
+    const img = files.find(o => /\.(png|webp|jpe?g)$/i.test(o.text));
+    if (img) { const b = await picture(img.text); g.drawImage(b, 0, 0, S, S); return true; }
+    const xml = files.find(o => /\.xml$/i.test(o.text));
+    if (!xml || depth > 4) return false;
+    const x = axml(await zip.read(xml.text)).kids[0];
+    if (!x) return false;
+    if (x.tag === 'vector') { vector(x, g, S); return true; }
+    if (x.tag === 'adaptive-icon') {
+      const layer = async n => {
+        const e = x.kids.find(k => k.tag === n), r = e && (e.at.drawable || (e.kids[0] && e.kids[0].at.drawable));
+        if (!r) return false;
+        g.save(); g.translate(-S / 4, -S / 4); g.scale(1.5, 1.5); // the middle two thirds are what shows
+        const ok = await draw(r, g, S, depth + 1).catch(() => false);
+        g.restore();
+        return ok;
+      };
+      g.save(); g.beginPath(); g.roundRect(0, 0, S, S, S * .22); g.clip();
+      await layer('background');
+      const ok = await layer('foreground');
+      g.restore();
+      return ok;
+    }
+    const inner = x.at.drawable || (x.kids.find(k => k.at.drawable) || {at: {}}).at.drawable;
+    return inner ? draw(inner, g, S, depth + 1) : false;
+  }
+  return {text, draw, picture};
+}
+
+const ICON = 192;
+function canvas() { const c = document.createElement('canvas'); c.width = c.height = ICON; return c; }
+const png = c => new Promise(r => c.toBlob(r, 'image/png'));
+
+function letterIcon(name) {
+  const c = canvas(), g = c.getContext('2d'), hue = [...name].reduce((a, x) => a * 31 + x.codePointAt(0) >>> 0, 7) % 360;
+  g.fillStyle = `hsl(${hue} 45% 38%)`; g.beginPath(); g.roundRect(0, 0, ICON, ICON, 42); g.fill();
+  g.fillStyle = '#fff'; g.font = '600 104px "Segoe UI",Tahoma,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText([...name.trim().replace(/^ال(?=..)/, '')][0] || '؟', ICON / 2, ICON / 2 + 6);
+  return png(c);
+}
+
+async function pictureIcon(file) {
+  const b = await createImageBitmap(file), c = canvas(), k = Math.min(ICON / b.width, ICON / b.height);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(b, (ICON - b.width * k) / 2, (ICON - b.height * k) / 2, b.width * k, b.height * k);
+  return png(c);
+}
+
+/** Everything the store wants to know about an APK. Throws Error('why') in the reader's words. */
+async function readApk(file) {
+  let zip;
+  try { zip = await openZip(file); } catch (e) { throw new Error('هاد مش ملف تطبيق أندرويد (APK).'); }
+  if (!zip.names.includes('AndroidManifest.xml')) {
+    if (zip.names.some(n => /\.apk$/i.test(n))) throw new Error('هاد ملف مجزّأ (XAPK / APKS)، وما بيتثبّت كملف واحد. نزّل من نفس الموقع نسخة APK عادية.');
+    throw new Error('هاد مش ملف تطبيق أندرويد (APK).');
+  }
+  const man = axml(await zip.read('AndroidManifest.xml')).kids[0], a = man.at;
+  let res = null;
+  try { const r = await zip.read('resources.arsc'); if (r) res = arsc(r); } catch (e) { console.warn(e); }
+  const T = apkTools(zip, res), app = man.kids.find(k => k.tag === 'application') || {at: {}, kids: []}, sdk = (man.kids.find(k => k.tag === 'uses-sdk') || {at: {}}).at;
+  const int = v => v ? (v.type === 3 ? parseInt(v.text, 10) || 0 : v.data >>> 0) : 0;
+  const out = {
+    id: a.package ? a.package.text : '', versionCode: int(a[0x01010576]) * 4294967296 + int(a[0x0101021b]), versionName: T.text(a[0x0101021c]),
+    minSdk: int(sdk[0x0101020c]) || 1, size: file.size, abis: [...new Set(zip.names.map(n => (/^lib\/([^/]+)\/[^/]+\.so$/.exec(n) || [])[1]).filter(Boolean))],
+  };
+  if (!out.id) throw new Error('ما قدرت أقرأ معلومات هالملف.');
+  if (a.split) throw new Error('هاد جزء من تطبيق (split)، مش التطبيق كامل. نزّل نسخة APK كاملة.');
+  const meta = n => app.kids.some(k => k.tag === 'meta-data' && k.at[0x01010003] && k.at[0x01010003].text === n);
+  out.partial = !!a[0x01010591] || meta('com.android.vending.splits.required');
+  out.name = T.text(app.at[0x01010001]) || out.id.split('.').pop();
+  // the picture: what the app says, else the biggest file that looks like one
+  const c = canvas(), g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  let ok = false;
+  for (const v of [app.at[0x01010002], app.at[0x0101052c]]) if (v && !ok) ok = await T.draw(v, g, ICON).catch(e => (console.warn(e), false));
+  if (!ok) {
+    const l = zip.names.filter(n => /ic_launcher[^/]*\.(png|webp)$/i.test(n) && !/(fore|back)ground|monochrome/i.test(n)).sort((x, y) => zip.size(y) - zip.size(x));
+    if (l[0]) try { g.clearRect(0, 0, ICON, ICON); g.drawImage(await T.picture(l[0]), 0, 0, ICON, ICON); ok = true; } catch (e) { console.warn(e); }
+  }
+  if (ok) ok = g.getImageData(0, 0, ICON, ICON).data.some((x, i) => i % 4 === 3 && x > 40);
+  out.icon = ok ? await png(c) : await letterIcon(out.name);
+  return out;
+}
+
+// ------------------------------------------------------------------ GitHub
+const REPO = 'rashcar-store', BOX = REPO + '-files-', MAX = 250 * 1024 * 1024, PART = 5 * 1024 * 1024, CAR_SDK = 27;
+const INBOX_FULL = 2.5e9; // a repository of pieces isn't used beyond this
+const FILES_VERSION = 1;
+// tests run against a server on the same computer; anywhere else it is always GitHub
+const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('api');
+const API = local || 'https://api.github.com', WEB = local || 'https://github.com';
+const TOKEN_PAGE = 'https://github.com/settings/tokens/new?scopes=repo,workflow&description=RASHCAR%20Store';
+const own = id => document.getElementById(id).textContent;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+let token = '', me = null, catalog = null, busy = 0;
+
+class Fail extends Error { constructor(status, text) { super(text); this.status = status; } }
+
+async function gh(method, path, body, tries = 4) {
+  for (let n = 1; ; n++) {
+    let r;
+    try {
+      r = await fetch(API + path, {method, cache: 'no-store', headers: {Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
+    } catch (e) {
+      if (n >= tries) throw new Fail(0, 'ما في اتصال مع GitHub. شيك على الإنترنت.');
+      await wait(1500 * n); continue;
+    }
+    if (r.ok) { const t = await r.text(); const o = t ? JSON.parse(t) : null; if (o && typeof o === 'object') Object.defineProperty(o, '_scopes', {value: r.headers.get('X-OAuth-Scopes')}); return o; }
+    const msg = await r.json().then(j => j.message + (j.errors ? ' ' + JSON.stringify(j.errors) : ''), () => '');
+    const slow = r.status === 429 || r.status === 403 && /rate limit|abuse/i.test(msg);
+    if ((r.status >= 500 || slow) && n < tries) { await wait(slow ? Math.min(60, +r.headers.get('Retry-After') || 20) * 1000 : 2000 * n); continue; }
+    throw new Fail(r.status, r.status === 401 ? 'المفتاح غلط أو خلصت مدته. اعمل مفتاح جديد.' : slow ? 'GitHub طلب نهدّي شوي. جرّب بعد كم دقيقة.' : `GitHub رفض الطلب (${r.status}) ${msg}`);
+  }
+}
+const missing = e => { if (e.status === 404) return null; throw e; };
+const repo = (path = '', name = REPO) => `/repos/${me}/${name}${path}`;
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+const enc = s => b64(new TextEncoder().encode(s));
+const dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+
+/** This page, exactly as it is, so that the store can carry its own copy. */
+function thisPage() {
+  const tag = (id, type = '') => `<script id="${id}"${type}>${own(id)}<\/script>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex">\n<title>متجر RASHCAR</title>\n<style id="css">${own('css')}</style>\n<main id="app"></main>\n`
+    + tag('publish-yml', ' type="text/plain"') + tag('publish-py', ' type="text/plain"') + tag('js');
+}
+
+/** Several files in one commit on main. */
+async function commit(files, message) {
+  for (let n = 1; ; n++) {
+    const head = (await gh('GET', repo('/git/ref/heads/main'))).object.sha, base = (await gh('GET', repo('/git/commits/' + head))).tree.sha;
+    const tree = await gh('POST', repo('/git/trees'), {base_tree: base, tree: files.map(([path, content]) => content === null ? {path, mode: '100644', type: 'blob', sha: null} : {path, mode: '100644', type: 'blob', content})});
+    const c = await gh('POST', repo('/git/commits'), {message, tree: tree.sha, parents: [head]});
+    try { return await gh('PATCH', repo('/git/refs/heads/main'), {sha: c.sha}); } catch (e) {
+      if (e.status !== 422 && e.status !== 409 || n > 5) throw e; // somebody else was quicker
+      await wait(700 * n);
+    }
+  }
+}
+
+async function makeRepo(name, description) {
+  if (await gh('GET', repo('', name)).catch(missing)) return false;
+  await gh('POST', '/user/repos', {name, description, auto_init: true, private: false, has_issues: false, has_projects: false, has_wiki: false});
+  for (let n = 0; n < 15; n++) { // it takes GitHub a moment
+    const r = await gh('GET', repo('/git/ref/heads/main', name)).catch(e => { if (e.status === 404 || e.status === 409) return null; throw e; });
+    if (r) return true;
+    await wait(1000);
+  }
+  throw new Fail(0, 'GitHub لسا بيجهّز المستودع. جرّب بعد دقيقة.');
+}
+
+async function loadCatalog() {
+  const f = await gh('GET', repo('/contents/catalog.json?ref=main')).catch(missing);
+  catalog = f ? JSON.parse(dec(f.content)) : null;
+  return catalog;
+}
+
+/** Changes the list; done again on the newest one if it was changed meanwhile (by an upload that just finished). */
+async function change(message, edit) {
+  for (let n = 1; ; n++) {
+    const f = await gh('GET', repo('/contents/catalog.json?ref=main')), c = JSON.parse(dec(f.content));
+    if (edit(c) === false) { catalog = c; return; }
+    c.updated = new Date().toISOString();
+    try {
+      await gh('PUT', repo('/contents/catalog.json'), {message, sha: f.sha, branch: 'main', content: enc(JSON.stringify(c, null, 1))});
+      catalog = c;
+      return;
+    } catch (e) {
+      if (e.status !== 409 && e.status !== 422 || n > 6) throw e;
+      await wait(600 * n);
+    }
+  }
+}
+
+/** Makes the store, or brings the files in it up to this page's version. */
+async function setUp(say) {
+  say('بعمل مستودع المتجر…');
+  await makeRepo(REPO, 'RASHCAR store');
+  const c = await loadCatalog(), files = [['index.html', thisPage()], ['.github/workflows/publish.yml', own('publish-yml').trimStart()], ['tools/publish.py', own('publish-py').trimStart()], ['.nojekyll', ''],
+    ['README.md', '# RASHCAR store\n\ncatalog.json and icons/ are written by the admin page (index.html) and by tools/publish.py.\n']];
+  if (!c) files.push(['catalog.json', JSON.stringify({store: 1, name: 'متجر RASHCAR', updated: new Date().toISOString(), files: FILES_VERSION, inbox: {n: 1, bytes: 0}, apps: []}, null, 1)]);
+  say('بحط ملفات المتجر…');
+  await commit(files, 'Store files ' + FILES_VERSION);
+  if (c) await change('Store files ' + FILES_VERSION, k => { k.files = FILES_VERSION; });
+  say('بعمل مستودع الرفع…');
+  await makeRepo(BOX + ((c && c.inbox && c.inbox.n) || 1), 'Uploads on their way into the RASHCAR store');
+  say('بشغّل رابط صفحة الأدمن…');
+  await gh('POST', repo('/pages'), {source: {branch: 'main', path: '/'}}).catch(e => { if (e.status !== 409 && e.status !== 422) console.warn(e); });
+  await loadCatalog();
+}
+
+// ------------------------------------------------------------------ an upload
+/** One piece, with progress; the answer's id proves that it arrived as it was. */
+function sendPart(name, u, tick, ctl) {
+  return new Promise((yes, no) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', API + repo('/git/blobs', name));
+    x.setRequestHeader('Authorization', 'Bearer ' + token);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('Content-Type', 'application/json');
+    x.timeout = 600000;
+    x.upload.onprogress = e => e.total && tick(e.loaded / e.total);
+    x.onload = () => x.status === 201 ? yes(JSON.parse(x.responseText).sha) : no(new Fail(x.status, x.status === 401 ? 'المفتاح غلط أو خلصت مدته.' : `GitHub رفض جزء من الملف (${x.status})`));
+    x.onerror = x.ontimeout = () => no(new Fail(0, 'انقطع الاتصال'));
+    x.onabort = () => no(new Fail(-1, 'توقّف'));
+    ctl.live.add(x);
+    x.onloadend = () => ctl.live.delete(x);
+    x.send(JSON.stringify({encoding: 'base64', content: b64(u)}));
+  });
+}
+
+async function gitId(u) {
+  if (!crypto.subtle) return null;
+  const h = new TextEncoder().encode(`blob ${u.length}\0`), a = new Uint8Array(h.length + u.length);
+  a.set(h); a.set(u, h.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', a))].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** up = {file, info, name, desc…}; keeps its finished pieces, so trying again goes on from there. */
+async function upload(up, tell) {
+  const {file} = up, n = Math.ceil(file.size / PART), ctl = up.ctl = {live: new Set(), stop: false};
+  if (!up.box) {
+    const i = (await loadCatalog()).inbox || {n: 1, bytes: 0};
+    up.box = BOX + (i.bytes + file.size > INBOX_FULL ? i.n + 1 : i.n);
+    await makeRepo(up.box, 'Uploads on their way into the RASHCAR store');
+    up.parts = new Array(n).fill(null);
+  }
+  const done = new Array(n).fill(0), t0 = Date.now(), before = up.parts.filter(Boolean).length * PART;
+  const show = () => {
+    const b = up.parts.reduce((s, p, i) => s + Math.min(PART, file.size - i * PART) * (p ? 1 : done[i]), 0), sec = (Date.now() - t0) / 1000, speed = (b - before) / sec;
+    tell({stage: 'up', part: b / file.size, bytes: b, left: sec > 4 && speed > 0 ? (file.size - b) / speed : null});
+  };
+  let next = 0;
+  const lane = async () => {
+    while (next < n && !ctl.stop) {
+      const i = next++;
+      if (up.parts[i]) continue;
+      const u = await bytes(file, i * PART, Math.min(file.size, (i + 1) * PART)), id = await gitId(u);
+      for (let k = 1; ; k++) {
+        try {
+          const sha = await sendPart(up.box, u, x => { done[i] = x; show(); }, ctl);
+          if (id && sha !== id) throw new Fail(0, 'وصل جزء مخرّب');
+          up.parts[i] = sha; show();
+          break;
+        } catch (e) {
+          done[i] = 0;
+          if (ctl.stop || e.status === 401 || e.status === 404 || k >= 7) throw e;
+          await wait(e.status === 403 || e.status === 429 ? 30000 : Math.min(15000, 1500 * k));
+        }
+      }
+    }
+  };
+  show();
+  const lanes = [lane(), lane(), lane()];
+  try { await Promise.all(lanes); } catch (e) { ctl.stop = true; ctl.live.forEach(x => x.abort()); await Promise.allSettled(lanes); throw e; }
+  if (ctl.stop) throw new Fail(-1, 'توقّف');
+
+  tell({stage: 'hand'});
+  const job = 'upload-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7).padEnd(5, '0'), post = (p, b) => gh('POST', repo('/git/' + p, up.box), b);
+  const icon = await post('blobs', {encoding: 'base64', content: b64(new Uint8Array(await up.icon.arrayBuffer()))});
+  const meta = {...up.info, icon: undefined, partial: undefined, name: up.name, desc: up.desc, category: up.category, featured: up.featured, hidden: up.hidden, size: file.size, parts: n};
+  const tree = await post('trees', {tree: [...up.parts.map((sha, i) => ({path: 'part-' + String(i).padStart(4, '0'), mode: '100644', type: 'blob', sha})),
+    {path: 'icon.png', mode: '100644', type: 'blob', sha: icon.sha}, {path: 'job.json', mode: '100644', type: 'blob', content: JSON.stringify(meta)}]});
+  const c = await post('commits', {message: `${meta.id} ${meta.versionName}`, tree: tree.sha, parents: []});
+  await post('refs', {ref: 'refs/heads/' + job, sha: c.sha});
+  up.job = job;
+  await publish(up, tell);
+}
+
+/** GitHub's own computer joins the pieces and puts the app into the store. */
+async function publish(up, tell) {
+  const t0 = Date.now();
+  tell({stage: 'make'});
+  for (let k = 1; ; k++) { // right after the store was made, the workflow isn't known for a few seconds
+    try { await gh('POST', repo('/actions/workflows/publish.yml/dispatches'), {ref: 'main', inputs: {job: up.job, from: up.box}}); break; } catch (e) {
+      if (e.status !== 404 && e.status !== 422 || k > 8) throw e;
+      await wait(4000);
+    }
+  }
+  for (;;) {
+    await wait(local ? 700 : 6000);
+    const c = await loadCatalog().catch(() => null);
+    if (c && c.apps.some(a => a.job === up.job)) break;
+    const runs = await gh('GET', repo('/actions/runs?event=workflow_dispatch&per_page=20')).catch(() => null);
+    const r = runs && runs.workflow_runs.find(x => (x.display_title || x.name || '').includes(up.job));
+    if (r && r.status === 'completed' && r.conclusion !== 'success') throw Object.assign(new Fail(-2, 'GitHub ما قدر يجهّز الملف.'), {link: r.html_url});
+    if (r && r.status === 'completed' && Date.now() - Date.parse(r.updated_at) > 60000) throw Object.assign(new Fail(-2, 'خلص التجهيز بس التطبيق ما طلع بالقائمة.'), {link: r.html_url});
+    if (Date.now() - t0 > 25 * 60000) throw Object.assign(new Fail(-2, 'طوّل كثير. شوف شو صار على GitHub.'), {link: `${WEB}/${me}/${REPO}/actions`});
+    tell({stage: 'make', since: (Date.now() - t0) / 1000});
+  }
+  gh('DELETE', repo('/git/refs/heads/' + up.job, up.box)).catch(() => {});
+}
+
+/** Pieces of uploads that were finished or given up. */
+async function sweep() {
+  const n = (catalog.inbox && catalog.inbox.n) || 1;
+  for (const name of [BOX + n, BOX + (n + 1)]) {
+    const l = await gh('GET', repo('/git/matching-refs/heads/upload-', name), null, 1).catch(() => null) || [];
+    for (const r of l) {
+      const job = r.ref.slice(11), t = parseInt(job.slice(7, 15), 36);
+      if (catalog.apps.some(a => a.job === job) || Date.now() - t > 2 * 86400e3) await gh('DELETE', repo('/git/' + r.ref, name)).catch(() => {});
+    }
+  }
+}
+
+async function removeApp(a) {
+  await change('Remove ' + a.id, c => { c.apps = c.apps.filter(x => x.id !== a.id); });
+  if (a.icon) await commit([[a.icon, null]], 'Remove ' + a.id).catch(() => {});
+  for (let p = 1; p < 4; p++) {
+    const l = await gh('GET', repo(`/releases?per_page=100&page=${p}`)).catch(() => []);
+    for (const r of l) if (r.tag_name.startsWith(`app-${a.id}-`)) {
+      await gh('DELETE', repo('/releases/' + r.id)).catch(() => {});
+      await gh('DELETE', repo('/git/refs/tags/' + encodeURIComponent(r.tag_name))).catch(() => {});
+    }
+    if (l.length < 100) break;
+  }
+}
+
+// ------------------------------------------------------------------ the page
+const CATEGORIES = ['ملاحة', 'فيديو', 'موسيقى', 'السيارة', 'أدوات', 'تواصل', 'ألعاب', 'قرآن'];
+const app = document.getElementById('app'), ups = [];
+
+function h(tag = '', props = {}, ...kids) {
+  const [name, ...cls] = tag.split('.'), e = document.createElement(name || 'div');
+  if (cls.length) e.className = cls.join(' ');
+  for (const [k, v] of Object.entries(props || {})) if (k.startsWith('on')) e[k] = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v);
+  e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
+  return e;
+}
+const fill = (e, ...kids) => e.replaceChildren(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
+const mb = b => b >= 1048576 * 10 ? Math.round(b / 1048576) + ' ميجا' : Math.max(.1, b / 1048576).toFixed(1) + ' ميجا';
+const time = s => s < 90 ? Math.max(1, Math.round(s)) + ' ثانية' : Math.round(s / 60) + ' دقيقة';
+const say = (el, text, cls = '') => { el.textContent = text; el.className = cls; };
+// inside the RASHCAR Admin program: it keeps the key and opens GitHub in the user's own browser
+const DESK = window.DESK, desk = (path, body) => fetch('/' + path, {method: body === undefined ? 'GET' : 'POST', headers: {'X-Desk': DESK.key}, body, cache: 'no-store'}).then(r => { if (!r.ok) throw new Fail(0, 'البرنامج ما رد. سكّره وافتحه من جديد.'); return r.text(); });
+const saved = DESK ? {get: () => desk('key'), set: v => desk('key', v || '')} : { get: () => { try { return localStorage.getItem('rashcar-store-key') || ''; } catch (e) { return ''; } }, set: v => { try { v ? localStorage.setItem('rashcar-store-key', v) : localStorage.removeItem('rashcar-store-key'); } catch (e) { /* private window */ } } };
+if (DESK) addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="https:"]'); if (a) { e.preventDefault(); desk('open', a.href).catch(x => console.warn(x)); } });
+
+async function connect(key) {
+  token = key.trim();
+  const u = await gh('GET', '/user');
+  me = u.login;
+  const scopes = u._scopes;
+  if (scopes) {
+    const l = scopes.split(',').map(s => s.trim()), no = ['repo', 'workflow'].filter(s => !l.includes(s));
+    if (no.length) throw new Fail(-3, `المفتاح ناقصه صلاحية: ${no.join(' + ')}. اعمل مفتاح جديد من الزر، الصلاحيات بتكون معلّمة جاهزة.`);
+  }
+  if (DESK && DESK.account && me.toLowerCase() !== DESK.account.toLowerCase()) throw new Fail(-3, `هاد مفتاح حساب «${me}»، واللانشر مربوط على حساب «${DESK.account}». ادخل على GitHub بحساب ${DESK.account} واعمل المفتاح منه.`);
+}
+
+/** The program's first start: the key is caught when it's copied, nothing to paste. */
+function deskLogin(problem) {
+  const msg = h('p', {role: 'status'}), key = h('input', {type: 'password', autocomplete: 'off', placeholder: 'ghp_…', dir: 'ltr'});
+  let on = true, waiting = false, tried = '';
+  if (problem) say(msg, problem, 'bad');
+  const use = async k => {
+    if (!on || !k || k === tried) return;
+    tried = k; say(msg, 'لقيت المفتاح، بتأكد منه…', 'mute');
+    try { await connect(k); await saved.set(token); on = false; desk('front', '').catch(() => {}); await start(); } catch (x) { console.warn(x); on = true; if (!x.status) tried = ''; say(msg, x.message, 'bad'); }
+  };
+  const watch = async () => { if (waiting) return; waiting = true; while (on && msg.isConnected) { await use(await desk('copied').catch(() => '')); await wait(900); } waiting = false; };
+  fill(app, h('.top', {}, h('h1', {}, 'متجر RASHCAR')), h('p.mute', {}, 'بتربط البرنامج بحسابك مرة وحدة بس، وبعدها بيفتح جاهز كل مرة.'),
+    h('.card', {}, h('ol.steps', {},
+      h('li', {}, h('p', {}, 'افتح GitHub. الصلاحيات معلّمة جاهزة.'), h('button.main', {onclick: () => { desk('open', 'token').catch(x => say(msg, x.message, 'bad')); say(msg, 'بستنى المفتاح…', 'mute'); watch(); }}, 'افتح GitHub')),
+      h('li', {}, h('p', {}, 'من ', h('b', {}, 'Expiration'), ' اختار ', h('b', {}, 'No expiration'), '، وانزل لتحت واكبس الزر الأخضر ', h('b', {}, 'Generate token'), '.')),
+      h('li', {}, h('p', {}, 'بيطلعلك مفتاح طويل: اكبس زر النسخ اللي جنبه وارجع لهون. البرنامج بيلقطه لحاله.'))), msg,
+      h('details', {}, h('summary.small.mute', {}, 'ما لقطه؟ الصقه بإيدك'), key, h('.row', {}, h('button', {onclick: () => { tried = ''; use(key.value.trim()); }}, 'ادخل')))),
+    h('p.small.mute', {style: 'margin:16px 6px'}, 'المفتاح بينحفظ مشفّر على هالكمبيوتر وبيروح لـ GitHub بس. لا تبعثه لحدا.'));
+}
+
+/** No internet at the start is no reason to ask for the key again. */
+function offline(why) {
+  fill(app, h('.top', {}, h('h1', {}, 'متجر RASHCAR')), h('.card', {}, h('p', {}, why), h('.row', {}, h('button.main', {onclick: begin}, 'جرّب كمان مرة'))));
+}
+
+function login(problem) {
+  if (DESK) return deskLogin(problem);
+  const key = h('input', {type: 'password', autocomplete: 'off', placeholder: 'ghp_…', dir: 'ltr'}), keep = h('input', {type: 'checkbox', checked: true}), msg = h('p', {role: 'status'});
+  if (problem) say(msg, problem, 'bad');
+  const go = h('button.main', {type: 'submit'}, 'ادخل');
+  fill(app, h('.top', {}, h('h1', {}, 'متجر RASHCAR')), h('p.mute', {}, 'من هون بتضيف التطبيقات، وبتطلع لحالها بالمتجر على كل السيارات.'),
+    h('form.card', {onsubmit: async e => {
+      e.preventDefault();
+      if (!key.value.trim()) return say(msg, 'الصق المفتاح أول.', 'warn');
+      go.disabled = true; say(msg, 'بتأكد من المفتاح…', 'mute');
+      try { await connect(key.value); saved.set(keep.checked ? token : ''); await start(); } catch (x) { console.warn(x); say(msg, x.message, 'bad'); go.disabled = false; }
+    }}, h('ol.steps', {},
+      h('li', {}, h('p', {}, 'افتح حسابك على GitHub واعمل مفتاح. الصلاحيات معلّمة جاهزة، بس اختار ', h('b', {}, 'No expiration'), ' من Expiration، وانزل لتحت واكبس الزر الأخضر ', h('b', {}, 'Generate token'), '.'), h('a.btn', {href: TOKEN_PAGE, target: '_blank', rel: 'noopener'}, 'اعمل مفتاح')),
+      h('li', {}, h('p', {}, 'انسخ المفتاح والصقه هون:'), key, h('label.tick', {}, keep, 'تذكّرني على هالجهاز')),
+      h('li', {}, go)), msg),
+    h('p.small.mute', {style: 'margin:16px 6px'}, 'المفتاح بيضل على جهازك، وبيروح لـ GitHub بس. لا تبعثه لحدا: اللي معه المفتاح بيقدر يغيّر بحسابك.'));
+}
+
+function firstTime() {
+  const msg = h('p', {role: 'status'}), go = h('button.main', {onclick: async () => {
+    go.disabled = true;
+    try { await setUp(t => say(msg, t, 'mute')); home(); } catch (e) { console.warn(e); say(msg, e.message, 'bad'); go.disabled = false; }
+  }}, 'جهّز المتجر');
+  fill(app, head(), h('.card', {}, h('p', {}, 'المتجر لسا مش معمول على حسابك. كبسة وحدة بتجهّزه، وما بتدفع إشي.'),
+    h('p.mute.small', {}, `بينعمل على حسابك مستودعين عامّين: ${REPO} و ${BOX}1. أي حدا معه الرابط بيقدر ينزّل التطبيقات اللي فيهم، فلا تحط تطبيقات خاصة أو ما إلك حق توزّعها.`), h('.row', {}, go), msg));
+}
+
+function head() {
+  return h('.top', {}, h('h1', {}, 'متجر RASHCAR'), h('span.mute.small', {}, 'حساب ', h('span.code', {}, me)), h('button', {onclick: () => {
+    if (busy && !confirm('في تطبيق عم ينرفع. أطلع؟')) return;
+    if (DESK && !confirm('بينمسح المفتاح من هالكمبيوتر، والمرة الجاي لازم تعمل واحد جديد. أكيد؟')) return;
+    saved.set(''); token = ''; me = null; login();
+  }}, 'خروج'));
+}
+
+let list, queue;
+function home() {
+  const pick = h('input', {type: 'file', accept: '.apk,application/vnd.android.package-archive', multiple: true, hidden: true, onchange: () => { add([...pick.files]); pick.value = ''; }});
+  const drop = h('.drop', {tabIndex: 0, role: 'button', onclick: () => pick.click(), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick.click(); } },
+    ondragover: e => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'),
+    ondrop: e => { e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]); }}, h('b', {}, '+ أضف تطبيق'), h('span.mute', {}, 'اسحب ملف APK لهون، أو اضغط واختاره. لحد 250 ميجا للملف.'));
+  queue = h(); list = h();
+  fill(app, head(), drop, pick, queue, list,
+    h('h2', {}, 'السيارات'), h('.card', {}, h('p', {style: 'margin:0'}, 'أي تطبيق بتضيفه بيطلع لحاله بمتجر اللانشر خلال ٥ دقايق تقريباً.'),
+      DESK ? null : h('p.small.mute', {style: 'margin:10px 0 0'}, 'رابط هالصفحة من أي جهاز أو تلفون (بيشتغل بعد دقيقتين من التجهيز): ',
+        h('a', {href: `https://${me.toLowerCase()}.github.io/${REPO}/`, target: '_blank', rel: 'noopener', dir: 'ltr'}, `${me.toLowerCase()}.github.io/${REPO}`))));
+  ups.forEach(u => queue.append(u.el));
+  drawList();
+}
+
+function warnings(i) {
+  const w = [], old = catalog.apps.find(a => a.id === i.id);
+  if (i.minSdk > CAR_SDK) w.push(['bad', 'ما رح يشتغل على شاشة السيارة: بده أندرويد أحدث من 8.1. دوّر على نسخة أقدم من التطبيق.']);
+  if (i.abis.length && !i.abis.some(a => a.startsWith('arm'))) w.push(['bad', 'معمول لمعالجات الكمبيوتر بس، ما رح يتثبّت بالسيارة. نزّل نسخة ARM.']);
+  else if (i.abis.length && !i.abis.includes('armeabi-v7a') && !i.abis.includes('armeabi')) w.push(['warn', 'هاي نسخة 64-bit بس (arm64). إذا شاشة السيارة 32-bit ما رح تتثبّت.']);
+  if (i.partial) w.push(['bad', 'هالنسخة ناقصة (إلها ملفات مرافقة)، وغالباً ما بتشتغل لحالها. نزّل نسخة APK كاملة.']);
+  if (old && old.versionCode === i.versionCode) w.push(['warn', 'نفس الإصدار الموجود بالمتجر: الملف بيتبدّل، بس السيارات اللي منزّلته ما بيطلعلها تحديث.']);
+  else if (old && old.versionCode > i.versionCode) w.push(['warn', `أقدم من الموجود بالمتجر (${old.versionName}). السيارات اللي عندها الأحدث ما بتقدر ترجع عليه.`]);
+  else if (old) w.push(['ok', `تحديث لـ «${old.name}»: من \u2068${old.versionName}\u2069 لـ \u2068${i.versionName}\u2069`]);
+  if (i.id === 'com.sky.launcher') w.push(['ok', 'هاد اللانشر نفسه. النسخة الجديدة بتنعرض على كل السيارات.']);
+  return w.map(([c, t]) => h('p.small.' + c, {style: 'margin:8px 0 0'}, t));
+}
+
+/** The words about an app, for a new one and for changing an old one. */
+function form(v, iconUrl, onIcon) {
+  const file = h('input', {type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+    if (!file.files[0]) return;
+    try { const b = await pictureIcon(file.files[0]); img.src = URL.createObjectURL(b); onIcon(b); } catch (e) { alert('هالصورة ما انفتحت'); }
+  }});
+  const img = h('img.pic', {alt: 'الأيقونة، اضغط لتغييرها', src: iconUrl || '', onclick: () => file.click(), title: 'اضغط لتغيير الأيقونة'});
+  const id = 'c' + Math.random().toString(36).slice(2), f = {
+    name: h('input', {value: v.name || '', maxLength: 60}), desc: h('textarea', {value: v.desc || '', maxLength: 400, placeholder: 'سطر أو سطرين: شو بيعمل التطبيق'}),
+    category: h('input', {value: v.category || '', maxLength: 24, list: id, placeholder: 'اختار أو اكتب'}), featured: h('input', {type: 'checkbox', checked: !!v.featured}), hidden: h('input', {type: 'checkbox', checked: !!v.hidden}) };
+  const cats = [...new Set([...catalog.apps.map(a => a.category).filter(Boolean), ...CATEGORIES])];
+  return {el: h('', {}, h('.row', {style: 'margin:0'}, img, h('button', {type: 'button', onclick: () => file.click()}, 'غيّر الأيقونة'), file),
+    h('.two', {}, h('label', {}, 'الاسم', f.name), h('label', {}, 'القسم', f.category, h('datalist', {id}, cats.map(c => h('option', {value: c}))))), h('label', {}, 'الوصف', f.desc),
+    h('label.tick', {}, f.featured, 'حطه أول القائمة'), h('label.tick', {}, f.hidden, 'مخفي عن السيارات حالياً')),
+  read: () => ({name: f.name.value.trim(), desc: f.desc.value.trim(), category: f.category.value.trim(), featured: f.featured.checked, hidden: f.hidden.checked})};
+}
+
+async function add(files) {
+  for (const file of files) {
+    const up = {file, el: h('.card', {}, h('p', {style: 'margin:0'}, `بقرأ ${file.name}…`))};
+    ups.push(up); queue.append(up.el);
+    const drop = () => { ups.splice(ups.indexOf(up), 1); up.el.remove(); };
+    try {
+      if (file.size > MAX) throw new Error(`الملف أكبر من 250 ميجا (${(file.size / 1048576).toFixed(1)}).`);
+      up.info = await readApk(file);
+    } catch (e) { console.warn(e); fill(up.el, h('p', {}, h('b', {}, file.name)), h('p.bad', {}, e.message), h('button', {onclick: drop}, 'تمام')); continue; }
+    const old = catalog.apps.find(a => a.id === up.info.id) || {};
+    up.icon = up.info.icon;
+    const url = URL.createObjectURL(up.icon), fm = form({name: old.name || up.info.name, desc: old.desc, category: old.category, featured: old.featured, hidden: old.hidden}, url, b => { up.icon = b; });
+    fill(up.el, fm.el, h('p.small.mute', {style: 'margin:14px 0 0'}, 'الإصدار ', h('span.code', {}, up.info.versionName || String(up.info.versionCode)), ' · ', mb(file.size), ' · ', h('span.code', {}, up.info.id)), ...warnings(up.info),
+      h('.row', {}, h('button.main', {onclick: () => { const v = fm.read(); if (!v.name) return alert('اكتب اسم التطبيق'); Object.assign(up, v); send(up, drop); }}, 'ارفعه على المتجر'), h('button', {onclick: drop}, 'إلغاء')));
+  }
+}
+
+let line = Promise.resolve();
+function send(up, drop) {
+  const pic = URL.createObjectURL(up.icon), bar = h('i'), msg = h('p.small', {role: 'status', style: 'margin:0'}), btns = h('.row');
+  const stop = h('button', {onclick: () => { if (up.ctl) { up.ctl.stop = true; up.ctl.live.forEach(x => x.abort()); } up.off = true; }}, 'وقّف');
+  fill(up.el, h('.app', {}, h('img', {src: pic, alt: ''}), h('', {}, h('.n', {}, up.name), msg)), h('.bar', {}, bar), btns);
+  const tell = s => {
+    if (s.stage === 'up') { bar.style.width = s.part * 88 + '%'; say(msg, `برفع ${Math.floor(s.part * 100)}٪ · ${mb(s.bytes)} من ${mb(up.file.size)}` + (s.left ? ` · باقي ${time(s.left)}` : ''), 'small'); }
+    else if (s.stage === 'hand') { bar.style.width = '90%'; stop.remove(); say(msg, 'وصل كله. بسلّمه لـ GitHub…', 'small'); }
+    else { bar.style.width = Math.min(98, 91 + (s.since || 0) / 20) + '%'; say(msg, 'GitHub بيجهّز الملف وبيحطه بالمتجر (دقيقة لثلاث دقايق). خلي الصفحة مفتوحة.', 'small'); }
+  };
+  const run = async () => {
+    if (up.off) return failed(new Fail(-1, 'توقّف'));
+    busy++;
+    let lock = null;
+    try { lock = await navigator.wakeLock.request('screen'); } catch (e) { /* only so that a phone doesn't fall asleep */ }
+    try {
+      if (up.job) await publish(up, tell); else await upload(up, tell);
+      bar.style.width = '100%'; say(msg, 'صار بالمتجر ✓', 'small ok');
+      fill(btns, h('button', {onclick: drop}, 'تمام'));
+      drawList();
+    } catch (e) { failed(e); } finally { busy--; if (lock) lock.release().catch(() => {}); }
+  };
+  const failed = e => {
+    console.warn(e);
+    say(msg, e.status === -1 ? 'وقّفته. اللي انرفع محفوظ لحد ما تسكّر الصفحة.' : e.message, 'small ' + (e.status === -1 ? 'warn' : 'bad'));
+    fill(btns, h('button.main', {onclick: () => { up.off = false; queued(); }}, 'كمّل'), h('button', {onclick: drop}, 'إلغاء'), ...(e.link ? [h('a', {href: e.link, target: '_blank', rel: 'noopener'}, 'شو صار؟')] : []));
+  };
+  const queued = () => { say(msg, 'بالدور…', 'small mute'); fill(btns, stop); line = line.then(run); };
+  queued();
+}
+addEventListener('beforeunload', e => { if (busy) e.preventDefault(); });
+
+function drawList() {
+  const l = catalog.apps, icon = a => a.icon ? `${local ? local + '/raw/main/' : `https://raw.githubusercontent.com/${me}/${REPO}/main/`}${a.icon}` : '';
+  fill(list, h('h2', {}, `بالمتجر (${l.length})`), l.length ? null : h('.card.mute', {}, 'لسا ما في تطبيقات. أول واحد بتضيفه بيطلع هون.'),
+    ...l.map(a => {
+      const msg = h('p.small', {role: 'status', style: 'margin:0'});
+      const act = async (b, f) => { b.disabled = true; try { await f(); drawList(); } catch (e) { console.warn(e); say(msg, e.message, 'small bad'); b.disabled = false; } };
+      const pic = a.icon ? h('img', {src: icon(a), alt: '', loading: 'lazy', onerror: () => pic.replaceWith(h('.noicon', {}, [...a.name][0] || '؟'))}) : h('.noicon', {}, [...a.name][0] || '؟');
+      return h('.card.app', {}, pic, h('', {}, h('.n', {}, a.name, a.featured ? h('span.tag', {}, 'أول القائمة') : null, a.hidden ? h('span.tag.off', {}, 'مخفي') : null, a.minSdk > CAR_SDK ? h('span.tag.off', {}, 'مش لأندرويد 8.1') : null),
+        h('.small.mute', {}, a.versionName ? ['الإصدار ', h('bdi', {}, a.versionName), ' · '] : null, mb(a.size), a.category ? ' · ' + a.category : null), msg),
+      h('.btns', {}, h('button', {onclick: () => edit(a)}, 'تعديل'),
+        h('button', {onclick: e => act(e.target, () => change((a.hidden ? 'Show ' : 'Hide ') + a.id, c => { const x = c.apps.find(y => y.id === a.id); if (!x) return false; x.hidden = !a.hidden; }))}, a.hidden ? 'أظهره' : 'أخفيه'),
+        h('button.del', {onclick: e => { if (confirm(`أحذف «${a.name}» من المتجر؟ السيارات اللي منزّلته بيضل عندها.`)) act(e.target, () => removeApp(a)); }}, 'حذف')));
+    }));
+}
+
+function edit(a) {
+  let pic = null;
+  const fm = form(a, a.icon ? `${local ? local + '/raw/main/' : `https://raw.githubusercontent.com/${me}/${REPO}/main/`}${a.icon}` : '', b => { pic = b; }), msg = h('p', {role: 'status'});
+  const save = h('button.main', {onclick: async () => {
+    const v = fm.read();
+    if (!v.name) return say(msg, 'اكتب اسم التطبيق.', 'warn');
+    save.disabled = true; say(msg, 'بحفظ…', 'mute');
+    try {
+      let path = null;
+      if (pic) {
+        path = `icons/${a.id}-${Date.now().toString(36)}.png`;
+        await gh('PUT', repo('/contents/' + path), {message: 'Icon of ' + a.id, branch: 'main', content: b64(new Uint8Array(await pic.arrayBuffer()))});
+      }
+      await change('Edit ' + a.id, c => { const x = c.apps.find(y => y.id === a.id); if (!x) return false; Object.assign(x, v, path ? {icon: path} : {}); });
+      if (path && a.icon) await commit([[a.icon, null]], 'Old icon of ' + a.id).catch(() => {});
+      box.close(); drawList();
+    } catch (e) { console.warn(e); say(msg, e.message, 'bad'); save.disabled = false; }
+  }}, 'احفظ');
+  const box = h('dialog', {onclose: () => box.remove()}, fm.el, h('.row', {}, save, h('button', {onclick: () => box.close()}, 'إلغاء')), msg);
+  document.body.append(box); box.showModal();
+}
+
+async function start() {
+  await loadCatalog();
+  if (!catalog) return firstTime();
+  home();
+  if ((catalog.files || 0) < FILES_VERSION) {
+    const msg = h('p.small.mute', {role: 'status'}, 'بحدّث ملفات المتجر…');
+    app.insertBefore(msg, queue);
+    await setUp(t => say(msg, t, 'small mute')).then(() => msg.remove(), e => say(msg, e.message, 'small bad'));
+  }
+  sweep().catch(e => console.warn(e));
+}
+
+async function begin() {
+  fill(app, h('p.mute', {}, 'لحظة…'));
+  try {
+    const k = await saved.get();
+    if (!k) return login();
+    await connect(k); await start();
+  } catch (e) { console.warn(e); if (e.status === 401 || e.status === -3) login(e.message); else offline(e.message); }
+}
+begin();
+</script>
