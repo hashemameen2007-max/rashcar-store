@@ -1,11 +1,11 @@
 {
  "store": 1,
  "name": "متجر RASHCAR",
- "updated": "2026-12-22T17:42:38.622Z",
+ "updated": "2026-12-25T20:56:35Z",
  "files": 2,
  "inbox": {
   "n": 1,
-  "bytes": 168351792
+  "bytes": 168877239
  },
  "apps": [
   {
@@ -31,6 +31,25 @@
    "date": "2026-12-22T16:59:38Z",
    "url": "https://github.com/hashemameen2007-max/rashcar-store/releases/download/app-app.revanced.android.youtube-1553866176-mxyy7uw68tans/app.revanced.android.youtube-20.14.43.apk",
    "icon": "icons/app.revanced.android.youtube-mxyy7uw68tans.png"
+  },
+  {
+   "id": "com.rashcar.salah",
+   "name": "قبلة وصلاة وقرآن",
+   "desc": "",
+   "category": "",
+   "versionCode": 1,
+   "versionName": "1.0",
+   "minSdk": 21,
+   "abis": [],
+   "featured": false,
+   "hidden": false,
+   "size": 525447,
+   "sha256": "02d224938a365b33c29ca39cb0272117131d4b2d8b5f00b4e0187f7f712c6677",
+   "blocks": "02d224938a365b33",
+   "job": "upload-my3h0dw7jk3rj",
+   "date": "2026-12-25T20:56:35Z",
+   "url": "https://github.com/hashemameen2007-max/rashcar-store/releases/download/app-com.rashcar.salah-1-my3h0dw7jk3rj/com.rashcar.salah-1.0.apk",
+   "icon": "icons/com.rashcar.salah-my3h0dw7jk3rj.png"
   }
  ]
 }
