@@ -1,7 +1,7 @@
 {
  "store": 1,
  "name": "متجر RASHCAR",
- "updated": "2026-12-25T20:57:49.086Z",
+ "updated": "2026-12-25T20:58:35.357Z",
  "files": 2,
  "inbox": {
   "n": 1,
@@ -36,12 +36,12 @@
    "id": "com.rashcar.salah",
    "name": "قبلة وصلاة وقرآن",
    "desc": "",
-   "category": "",
+   "category": "قرآن",
    "versionCode": 1,
    "versionName": "1.0",
    "minSdk": 21,
    "abis": [],
-   "featured": true,
+   "featured": false,
    "hidden": false,
    "size": 525447,
    "sha256": "02d224938a365b33c29ca39cb0272117131d4b2d8b5f00b4e0187f7f712c6677",
