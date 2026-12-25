@@ -1,11 +1,11 @@
 {
  "store": 1,
  "name": "متجر RASHCAR",
- "updated": "2026-12-25T20:58:35.357Z",
+ "updated": "2026-12-25T21:01:41Z",
  "files": 2,
  "inbox": {
   "n": 1,
-  "bytes": 168877239
+  "bytes": 259119449
  },
  "apps": [
   {
@@ -50,6 +50,27 @@
    "date": "2026-12-25T20:56:35Z",
    "url": "https://github.com/hashemameen2007-max/rashcar-store/releases/download/app-com.rashcar.salah-1-my3h0dw7jk3rj/com.rashcar.salah-1.0.apk",
    "icon": "icons/com.rashcar.salah-my3h0dw7jk3rj.png"
+  },
+  {
+   "id": "com.stremio.one",
+   "name": "Stremio",
+   "desc": "",
+   "category": "فيديو",
+   "versionCode": 5048578,
+   "versionName": "2.3.2",
+   "minSdk": 24,
+   "abis": [
+    "armeabi-v7a"
+   ],
+   "featured": false,
+   "hidden": false,
+   "size": 90242210,
+   "sha256": "fb79f0d1398c2422819173e85a1b6d6d68543e1fc9cf24a5ffd724bb63903235",
+   "blocks": "541f6e253a767b85becff70ef102f9e0c3848824dc4b1259582ee2464516816d3fa8622b4d067fcb50a6e3300bb09769813784cd47240752945cc77e4837791b6251bfb813facfe41192665dc24ba953a1456f108e1dada3e3110bf2731ff609ee6a767606217421f276441ff67ce832d6bf6ad2344536b0be0449ec2a0d971462c29a15c1a6e846fc296240473a402d0c472a0369f0349458a90de8c8a85016de230a4bff84847b21b26383df3276b2",
+   "job": "upload-my3h6f5ziwtpd",
+   "date": "2026-12-25T21:01:41Z",
+   "url": "https://github.com/hashemameen2007-max/rashcar-store/releases/download/app-com.stremio.one-5048578-my3h6f5ziwtpd/com.stremio.one-2.3.2.apk",
+   "icon": "icons/com.stremio.one-my3h6f5ziwtpd.png"
   }
  ]
 }
